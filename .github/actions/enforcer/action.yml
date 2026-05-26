@@ -1,0 +1,32 @@
+name: Code Review Enforcer
+description: LLM-powered code review enforcement for pull requests
+
+inputs:
+  github-token:
+    description: GitHub token for API access
+    required: true
+  litellm-base-url:
+    description: LiteLLM instance base URL
+    required: true
+  litellm-api-key:
+    description: LiteLLM API key
+    required: false
+    default: ''
+  litellm-model:
+    description: Model identifier passed to LiteLLM (e.g. openai/llama3)
+    required: false
+    default: 'openai/llama3'
+  run-tests:
+    description: Enable Tier 2 test suite execution
+    required: false
+    default: 'false'
+
+runs:
+  using: docker
+  image: Dockerfile
+  env:
+    GITHUB_TOKEN: ${{ inputs.github-token }}
+    LITELLM_BASE_URL: ${{ inputs.litellm-base-url }}
+    LITELLM_API_KEY: ${{ inputs.litellm-api-key }}
+    LITELLM_MODEL: ${{ inputs.litellm-model }}
+    RUN_TESTS: ${{ inputs.run-tests }}
