@@ -1,0 +1,4 @@
+# Local test dependencies. PyGithub and litellm are stubbed in tests/conftest.py,
+# so they are intentionally not installed here — keeps the local loop fast.
+pytest>=8,<9
+PyYAML>=6.0,<7
