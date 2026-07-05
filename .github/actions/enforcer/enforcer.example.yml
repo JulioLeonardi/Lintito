@@ -1,0 +1,26 @@
+# Sample config for local live testing (run_local.py).
+# In production this file lives in the root of each target repo.
+version: 1
+
+org:
+  require_test_for_new_functions: true
+  require_test_for_modified_public_api: true
+  block_merge_on: critical           # critical | warn | never
+
+test_runner:
+  enabled: false                     # Tier 2 not implemented yet
+
+conventions:
+  language: kotlin                   # kotlin | swift | javascript
+  test_framework: junit
+  test_file_pattern: "**/*Test.kt"
+  enforce:
+    - "All new public functions require a corresponding unit test"
+    - "No GlobalScope usage — use viewModelScope or lifecycleScope for coroutines"
+    - "Apollo/GraphQL calls must go through a repository layer, not invoked directly from Composables or ViewModels"
+    - "ViewModel state must be exposed as immutable StateFlow, not MutableStateFlow"
+    - "Composable functions must not perform side effects outside of LaunchedEffect or rememberCoroutineScope"
+  ignore_paths:
+    - "**/build/**"
+    - "**/generated/**"
+    - "**/*.graphqls"

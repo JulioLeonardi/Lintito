@@ -2,3 +2,8 @@ code-review-enforcer.md
 CLAUDE.md
 .env
 .venv
+
+# Python artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
