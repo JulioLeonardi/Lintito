@@ -39,21 +39,24 @@ class _FakePR:
 
 
 class _FakeRepo:
-    def __init__(self, pr, tree_items):
+    def __init__(self, pr, tree_items, tree_error=None):
         self._pr = pr
         self._tree_items = tree_items
+        self._tree_error = tree_error
 
     def get_pull(self, number):
         return self._pr
 
     def get_git_tree(self, sha, recursive=False):
+        if self._tree_error is not None:
+            raise self._tree_error
         return types.SimpleNamespace(tree=self._tree_items)
 
 
-def _install_fake_github(monkeypatch, pr, tree_items):
-    repo = _FakeRepo(pr, tree_items)
+def _install_fake_github(monkeypatch, pr, tree_items, tree_error=None):
+    repo = _FakeRepo(pr, tree_items, tree_error)
     fake_g = types.SimpleNamespace(get_repo=lambda name: repo)
-    monkeypatch.setattr(diff, "Github", lambda token: fake_g)
+    monkeypatch.setattr(diff, "Github", lambda token, **kwargs: fake_g)
 
 
 # --- fetch_and_preprocess_diff tests -----------------------------------------
@@ -109,3 +112,29 @@ def test_test_files_matched_by_pattern(monkeypatch):
     result = fetch_and_preprocess_diff("t", "org/repo", 1, config)
 
     assert result["test_files"] == ["app/MainTest.kt"]
+
+
+def test_tree_fetch_failure_degrades_to_empty_test_files(monkeypatch):
+    pr = _FakePR([_FakeFile("Main.kt", "@@\n+x")])
+    _install_fake_github(
+        monkeypatch, pr, tree_items=[], tree_error=RuntimeError("read timed out"),
+    )
+    config = {"conventions": {"test_file_pattern": "**/*Test.kt"}}
+
+    result = fetch_and_preprocess_diff("t", "org/repo", 1, config)
+
+    # The review still proceeds; only the supplementary test-file list is lost.
+    assert result["test_files"] == []
+    assert result["sections"][0]["path"] == "Main.kt"
+
+
+def test_no_test_pattern_skips_tree_fetch(monkeypatch):
+    pr = _FakePR([_FakeFile("Main.kt", "@@\n+x")])
+    _install_fake_github(
+        monkeypatch, pr, tree_items=[], tree_error=AssertionError("tree fetched despite no pattern"),
+    )
+    config = {"conventions": {}}
+
+    result = fetch_and_preprocess_diff("t", "org/repo", 1, config)
+
+    assert result["test_files"] == []

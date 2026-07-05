@@ -12,7 +12,7 @@ _FALLBACK = {
 
 def call_llm(system_prompt: str, user_prompt: str) -> dict:
     response = litellm.completion(
-        model=os.environ.get("LITELLM_MODEL", "openai/llama3"),
+        model=os.environ.get("LITELLM_MODEL", "openai/llama-3.3-70b-instruct"),
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},

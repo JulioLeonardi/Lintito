@@ -13,9 +13,9 @@ inputs:
     required: false
     default: ''
   litellm-model:
-    description: Model identifier passed to LiteLLM (e.g. openai/llama3)
+    description: Model identifier passed to LiteLLM (e.g. openai/llama-3.3-70b-instruct)
     required: false
-    default: 'openai/llama3'
+    default: 'openai/llama-3.3-70b-instruct'
   run-tests:
     description: Enable Tier 2 test suite execution
     required: false
