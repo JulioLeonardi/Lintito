@@ -1,0 +1,4 @@
+# Dashboard read layer + serving. Separate from the enforcer action's deps.
+fastapi
+uvicorn[standard]
+psycopg[binary]        # also needed wherever telemetry.emit writes to Postgres

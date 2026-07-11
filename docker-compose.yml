@@ -1,0 +1,68 @@
+# One-command test deployment for the enforcement-health dashboard.
+#
+#   docker compose up --build      # -> dashboard at http://localhost:8000
+#   docker compose down -v         # stop and wipe the store (re-runs initdb)
+#
+# Postgres auto-creates the schema + demo rows from dashboard/initdb on first
+# init. Real reviews land in the same DB once the Path B worker is running
+# (the `worker` profile below; see README "Turning on the enforcer").
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: lintito
+      POSTGRES_PASSWORD: lintito
+      POSTGRES_DB: lintito
+    ports:
+      - "5432:5432"        # host access for inspecting the store (psql); change if 5432 is taken
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./dashboard/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lintito -d lintito"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  dashboard:
+    build:
+      context: ./dashboard
+    environment:
+      DATABASE_URL: postgresql://lintito:lintito@db:5432/lintito
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Path B webhook worker. Gated behind a profile so plain `docker compose up`
+  # (db + dashboard) is unaffected. It needs a registered GitHub App + a public
+  # tunnel to receive webhooks, so bring it up explicitly once configured:
+  #   cp .env.example .env   # fill in App id/secret; drop the App key in secrets/
+  #   docker compose --profile worker up --build
+  #   # then tunnel GitHub -> localhost, e.g.:
+  #   npx smee-client --url https://smee.io/<channel> --target http://localhost:8080/webhook
+  # Writes telemetry to the same db, so reviews show up in the dashboard.
+  worker:
+    profiles: ["worker"]
+    build:
+      context: ./.github/actions/enforcer
+      dockerfile: Dockerfile.worker
+    environment:
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+      GITHUB_APP_PRIVATE_KEY_PATH: /secrets/app.pem
+      LITELLM_BASE_URL: ${LITELLM_BASE_URL:-}
+      LITELLM_API_KEY: ${LITELLM_API_KEY:-}
+      LITELLM_MODEL: ${LITELLM_MODEL:-openai/llama-3.3-70b-instruct}
+      DATABASE_URL: postgresql://lintito:lintito@db:5432/lintito
+    volumes:
+      - ./secrets:/secrets:ro       # drop the GitHub App private key here as app.pem
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

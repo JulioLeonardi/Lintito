@@ -1,0 +1,6 @@
+# Path B webhook worker deps: the enforcer pipeline plus the web server and the
+# Postgres driver (telemetry writes to the same store the dashboard reads).
+-r requirements.txt
+fastapi
+uvicorn[standard]
+psycopg[binary]

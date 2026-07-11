@@ -6,7 +6,13 @@ _VALID_BLOCK_ON = {"critical", "warn", "never"}
 
 def load_config(path: str) -> dict:
     with open(path) as f:
-        config = yaml.safe_load(f)
+        return parse_config(f.read())
+
+
+def parse_config(text: str) -> dict:
+    """Validate a config from raw YAML text — used by the webhook worker, which
+    reads enforcer.yml from the GitHub API rather than the filesystem."""
+    config = yaml.safe_load(text)
     _validate(config)
     return config
 

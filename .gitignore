@@ -7,3 +7,9 @@ CLAUDE.md
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Local telemetry store (MVP sink for the health dashboard)
+*.db
+
+# Path B worker secrets (GitHub App private key)
+secrets/

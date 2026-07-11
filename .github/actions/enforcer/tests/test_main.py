@@ -23,6 +23,7 @@ def _setup_pipeline(monkeypatch, tmp_path, verdict, block_on, run_tests=False):
     posted = {}
     monkeypatch.setattr(main, "post_comment", lambda *a, **k: posted.setdefault("called", True))
     monkeypatch.setattr(main, "run_tests", lambda *a, **k: {"passed": 1, "failed": 0})
+    monkeypatch.setattr(main, "emit", lambda *a, **k: None)
     return posted
 
 

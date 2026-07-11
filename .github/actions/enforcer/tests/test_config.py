@@ -1,7 +1,7 @@
 import pytest
 import yaml
 
-from config import load_config
+from config import load_config, parse_config
 
 
 def _write_config(tmp_path, data):
@@ -52,3 +52,12 @@ def test_invalid_block_on_raises(tmp_path):
     path = _write_config(tmp_path, {"org": org})
     with pytest.raises(ValueError, match="block_merge_on must be one of"):
         load_config(path)
+
+
+def test_parse_config_validates_from_string():
+    # The webhook worker feeds enforcer.yml text straight from the GitHub API.
+    config = parse_config(yaml.safe_dump({"org": _valid_org()}))
+    assert config["org"]["block_merge_on"] == "critical"
+
+    with pytest.raises(ValueError, match="missing required org keys"):
+        parse_config(yaml.safe_dump({"version": 1}))
